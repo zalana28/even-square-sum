@@ -33,6 +33,11 @@ import sys
 # int<->str digit cap well past both so conversion can never refuse.
 sys.set_int_max_str_digits(10000)
 
+# Tokens longer than this many bytes (sign included) get their square
+# memoised: at that size an int() conversion costs more than a dict
+# lookup, while shorter tokens convert faster than they can be cached.
+CACHE_MIN_TOKEN_BYTES = 18
+
 
 def even_square_sum(data: bytes) -> int:
     """Return the sum of squares of the even integers in ``data``."""
@@ -43,7 +48,7 @@ def even_square_sum(data: bytes) -> int:
         # This also covers 0 and negative evens: "-2" ends in '2'.
         if token[-1] & 1:
             continue  # odd: ignored, never converted
-        if len(token) > 18:
+        if len(token) > CACHE_MIN_TOKEN_BYTES:
             square = square_cache.get(token)
             if square is None:
                 value = int(token)
@@ -72,6 +77,10 @@ def main() -> None:
     with open(os.path.join(input_dir, input_name), "rb") as handle:
         data = handle.read()
 
+    # No newline handling is needed here: bytes.split() in
+    # even_square_sum() treats a missing final newline, a CRLF ending,
+    # and any run of spaces/tabs between tokens all the same way, so
+    # the last integer is counted whether or not the line is terminated.
     answer = even_square_sum(data)
 
     os.makedirs(output_dir, exist_ok=True)
